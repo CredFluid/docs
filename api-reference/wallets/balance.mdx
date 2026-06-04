@@ -1,0 +1,80 @@
+---
+title: "Get Wallet Balance — GET /v1/wallets/{id}/balance"
+sidebarTitle: "Wallet Balance"
+description: "Retrieve the real-time available and pending balance for a PayChain wallet. Check balances before initiating payouts to verify sufficient funds."
+---
+
+Retrieve the real-time balance of a wallet, split into available and pending amounts.
+
+The **available** balance represents funds you can use for payouts immediately. The **pending** balance represents incoming payments that have been detected on-chain but have not yet reached the required number of block confirmations. PayChain moves pending funds to available automatically once confirmations are met.
+
+## Endpoint
+
+```
+GET https://api.paychain.io/v1/wallets/{id}/balance
+```
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the wallet whose balance you want to retrieve. This is the `id` returned when you created the wallet (prefixed with `wal_`).
+</ParamField>
+
+## Response
+
+<ResponseField name="wallet_id" type="string">
+  The unique identifier of the wallet this balance belongs to.
+</ResponseField>
+
+<ResponseField name="available" type="string">
+  Funds immediately available for payouts, expressed as a decimal string (e.g., `"150.75"`).
+</ResponseField>
+
+<ResponseField name="pending" type="string">
+  Funds from payments that are awaiting the required number of on-chain block confirmations, expressed as a decimal string (e.g., `"25.00"`). These funds are not yet spendable.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Currency denomination for both `available` and `pending` amounts.
+</ResponseField>
+
+<ResponseField name="network" type="string">
+  Blockchain network the wallet operates on.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 timestamp of the last time the balance was updated.
+</ResponseField>
+
+<Note>
+  The `pending` balance is not available for payouts until the associated payments reach the required number of on-chain confirmations. Required confirmation counts vary by network.
+</Note>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request GET \
+  --url https://api.paychain.io/v1/wallets/wal_4fX9mKpQr2Tz/balance \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "wallet_id": "wal_4fX9mKpQr2Tz",
+  "available": "150.75",
+  "pending": "25.00",
+  "currency": "USDC",
+  "network": "ethereum",
+  "updated_at": "2024-08-15T14:05:30Z"
+}
+```
+
+## Related
+
+- [Create a Wallet](/api-reference/wallets/create) — Create a new managed on-chain wallet.
+- [Retrieve a Wallet](/api-reference/wallets/retrieve) — Fetch full details for a wallet by its ID.
+- [List Wallets](/api-reference/wallets/list) — Paginate through all wallets in your account.

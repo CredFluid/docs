@@ -1,0 +1,91 @@
+---
+title: "Troubleshooting Common PayChain Integration Issues"
+sidebarTitle: "Troubleshooting"
+description: "Diagnose and fix common PayChain integration problems including authentication errors, missing webhook deliveries, and stuck payments."
+---
+
+This guide helps you diagnose and resolve the most common issues when integrating with PayChain.
+
+<AccordionGroup>
+  <Accordion title="My API requests return 401 Unauthorized">
+    A `401 Unauthorized` response means PayChain could not authenticate your request. Check the following:
+
+    - **Authorization header format** — The header must be formatted exactly as `Authorization: Bearer pk_...`. A missing `Bearer` prefix or extra whitespace will cause this error.
+    - **Key correctness** — Confirm you are using the correct API key. Copy it directly from **Dashboard > Settings > API Keys** to avoid transcription errors.
+    - **Key expiration or revocation** — If you recently rotated your keys, make sure your application is using the new key. Rotated keys are revoked immediately.
+    - **Environment mismatch** — If you are testing, ensure you are using a `pk_test_` key against the test environment base URL, not a live key.
+  </Accordion>
+
+  <Accordion title="Webhooks aren't arriving">
+    If your server is not receiving webhook events, work through these checks in order:
+
+    - **Public accessibility** — Your webhook endpoint must be reachable from the public internet. PayChain cannot deliver events to `localhost` or private network addresses. Use a tool like [ngrok](https://ngrok.com) to expose a local server during development.
+    - **Webhook registration** — Confirm the webhook was successfully created by calling `GET /webhooks` and verifying your endpoint URL appears in the response.
+    - **HTTP 200 response** — PayChain considers a delivery successful only when your server responds with a `200 OK` status code within the timeout window. If your server returns any other status code, PayChain retries the delivery. Check your server logs for errors in your handler.
+    - **Event type selection** — Verify that the events you expect are included in your webhook's event subscriptions.
+  </Accordion>
+
+  <Accordion title="A payment is stuck in 'processing' status">
+    A payment in `processing` status means PayChain has submitted the transaction to the network and is waiting for enough block confirmations to consider it settled. This is expected behavior — it is not an error.
+
+    To investigate:
+
+    1. Retrieve the payment via `GET /payments/{id}` and note the `tx_hash` field.
+    2. Paste the `tx_hash` into a block explorer for the relevant network (e.g., Etherscan for Ethereum, Solscan for Solana) to check its on-chain status.
+    3. If the transaction is confirmed on-chain but the payment remains `processing` for an extended period, contact [support@paychain.io](mailto:support@paychain.io) and include the payment ID and `tx_hash`.
+    4. If there is no on-chain activity for the `tx_hash`, contact support immediately.
+  </Accordion>
+
+  <Accordion title="My wallet balance shows 0 after receiving funds">
+    Funds that have been received but not yet fully confirmed on-chain appear in the `pending` balance, not the `available` balance. Call `GET /wallets/{id}/balance` and inspect the response:
+
+    ```json
+    {
+      "available": "0.00",
+      "pending": "100.00",
+      "currency": "USDC"
+    }
+    ```
+
+    Once the required number of block confirmations is reached, PayChain moves the funds from `pending` to `available`. Confirmation times vary by network — see the [FAQ](/help/faq) for typical durations.
+  </Accordion>
+
+  <Accordion title="A payout failed with 'insufficient_balance'">
+    This error means the wallet's `available` balance is lower than the amount you requested for the payout. Note that `pending` balance is **not** available for payouts — only fully confirmed funds can be withdrawn.
+
+    To resolve this:
+
+    1. Call `GET /wallets/{id}/balance` to check your current `available` balance.
+    2. Either wait for pending funds to confirm, or adjust the payout amount to match your available balance.
+    3. Create a new payout request once sufficient funds are available.
+  </Accordion>
+
+  <Accordion title="I'm getting 422 Unprocessable Entity">
+    A `422 Unprocessable Entity` response means your request was well-formed JSON, but one or more field values failed validation. Check the `error.details` object in the response body — it contains field-level information about what went wrong. For example:
+
+    ```json
+    {
+      "error": {
+        "code": "invalid_params",
+        "message": "Validation failed.",
+        "details": {
+          "amount": "must be greater than 0",
+          "currency": "is not supported on the specified network"
+        }
+      }
+    }
+    ```
+
+    Fix the flagged fields and resubmit the request. Refer to the [API Reference](/api-reference) for required fields and accepted values for each endpoint.
+  </Accordion>
+
+  <Accordion title="Webhook signature verification is failing">
+    Signature verification failures are almost always caused by one of these mistakes:
+
+    - **Verifying a parsed body** — You must compute the HMAC-SHA256 signature over the **raw request body bytes**, not a re-serialized JSON object. Parsing and re-stringifying JSON can change whitespace or key ordering, producing a different signature.
+    - **Wrong secret** — Confirm you are using the signing secret associated with the specific webhook endpoint that sent the event. Each webhook has its own unique secret, visible in **Dashboard > Webhooks > [Endpoint] > Signing Secret**.
+    - **Incorrect encoding** — The expected signature is hex-encoded. Ensure your implementation outputs a lowercase hex digest when comparing.
+
+    For a complete implementation example, see the [Webhooks](/concepts/webhooks) documentation.
+  </Accordion>
+</AccordionGroup>

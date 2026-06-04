@@ -1,0 +1,46 @@
+---
+title: "Delete a Webhook Endpoint — DELETE /v1/webhooks/{id}"
+sidebarTitle: "Delete Webhook"
+description: "Permanently remove a webhook endpoint from your PayChain account. Event delivery to the URL stops immediately and queued events are not retried."
+---
+
+Remove a webhook endpoint from your account. PayChain stops delivering events to the endpoint immediately upon deletion.
+
+## Endpoint
+
+```
+DELETE https://api.paychain.io/v1/webhooks/{id}
+```
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the webhook endpoint to delete. This is the `id` returned when you created or listed the webhook (prefixed with `wh_`).
+</ParamField>
+
+## Response
+
+A successful deletion returns an empty `204 No Content` response with no body.
+
+<Warning>
+  Deletion is permanent and cannot be undone. Any events that were queued for delivery at the time of deletion will not be retried. If you need to receive those events, recreate the webhook and replay the events from your PayChain dashboard.
+</Warning>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request DELETE \
+  --url https://api.paychain.io/v1/webhooks/wh_8kR3pNqLx6Wm \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+</CodeGroup>
+
+A successful request returns `204 No Content` with no response body.
+
+## Related
+
+- [Register a Webhook](/api-reference/webhooks/create) — Create a new webhook endpoint and receive its signing secret.
+- [List Webhooks](/api-reference/webhooks/list) — View all registered webhook endpoints in your account.

@@ -1,0 +1,156 @@
+---
+title: "Create and Manage Your PayChain Wallets Across Networks"
+sidebarTitle: "Manage Wallets"
+description: "Learn how to create, label, monitor, and organize PayChain wallets across Ethereum, Polygon, Solana, and Base networks for crypto payments."
+---
+
+PayChain wallets are managed on-chain addresses that you interact with through the API. This guide covers creating wallets, checking balances, and organizing your wallet structure.
+
+## Creating a Wallet
+
+Send a `POST` request to `/wallets` to provision a new on-chain address. Specify the network and currency you want the wallet to support.
+
+```bash
+curl -X POST https://api.paychain.io/v1/wallets \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "currency": "USDC",
+    "network": "ethereum",
+    "label": "prod-eth-usdc"
+  }'
+```
+
+PayChain returns the newly created wallet:
+
+```json
+{
+  "id": "wal_xxx",
+  "currency": "USDC",
+  "network": "ethereum",
+  "label": "prod-eth-usdc",
+  "address": "0x1a2b3c4d5e6f...",
+  "created_at": "2024-01-15T10:00:00Z"
+}
+```
+
+**Supported networks and currencies:**
+
+| Network | Supported Currencies |
+|---|---|
+| `ethereum` | `USDC`, `ETH` |
+| `polygon` | `USDC`, `MATIC` |
+| `solana` | `USDC`, `SOL` |
+| `base` | `USDC`, `ETH` |
+
+## Listing Your Wallets
+
+Send a `GET` request to `/wallets` to retrieve all wallets in your account. Use optional query parameters to filter the results.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `network` | string | Filter by network (e.g., `ethereum`) |
+| `currency` | string | Filter by currency (e.g., `USDC`) |
+| `limit` | integer | Number of results per page (default: 20) |
+| `page` | integer | Page number for pagination |
+
+```bash
+curl "https://api.paychain.io/v1/wallets?network=ethereum&currency=USDC&limit=10&page=1" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+PayChain returns a paginated array of wallet objects:
+
+```json
+{
+  "data": [
+    {
+      "id": "wal_xxx",
+      "currency": "USDC",
+      "network": "ethereum",
+      "label": "prod-eth-usdc",
+      "address": "0x1a2b3c4d5e6f...",
+      "created_at": "2024-01-15T10:00:00Z"
+    },
+    {
+      "id": "wal_yyy",
+      "currency": "ETH",
+      "network": "ethereum",
+      "label": "prod-eth-native",
+      "address": "0x7g8h9i0j1k2l...",
+      "created_at": "2024-01-14T08:30:00Z"
+    }
+  ],
+  "total": 2,
+  "page": 1,
+  "limit": 10
+}
+```
+
+## Checking Balance
+
+Send a `GET` request to `/wallets/{id}/balance` to retrieve the current balance for a specific wallet.
+
+```bash
+curl https://api.paychain.io/v1/wallets/wal_xxx/balance \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```json
+{
+  "available": "250.00",
+  "pending": "50.00",
+  "currency": "USDC"
+}
+```
+
+- **`available`** — funds you can use immediately for payouts or withdrawals
+- **`pending`** — funds that have been received on-chain but are awaiting the required number of block confirmations before they become available
+
+<Tip>Monitor your wallet balances regularly to ensure you have sufficient funds for payouts.</Tip>
+
+## Labeling Wallets
+
+The `label` field lets you attach a human-readable name to each wallet. You set it at creation time and use it to identify wallets in the Dashboard and API responses.
+
+**Best practices for wallet labels:**
+
+- Use a consistent naming convention such as `{env}-{network}-{currency}` (e.g., `prod-eth-usdc`, `staging-polygon-usdc`)
+- Include the environment (`prod`, `staging`, `dev`) to avoid accidentally mixing test and live wallets
+- Keep labels short but descriptive — they appear in logs, dashboards, and API responses
+
+Good label examples:
+
+```
+prod-eth-usdc
+staging-polygon-usdc
+dev-solana-sol
+```
+
+Labels to avoid (too vague):
+
+```
+wallet1
+test
+```
+
+## Wallet Organization Tips
+
+<Accordion title="How many wallets do I need?">
+  Create one wallet per network and currency combination you want to support. For example, if you accept USDC on both Ethereum and Polygon, create two wallets — one for each network.
+
+  A typical production setup might look like:
+
+  | Wallet Label | Network | Currency | Purpose |
+  |---|---|---|---|
+  | `prod-eth-usdc` | ethereum | USDC | Accept USDC payments on Ethereum |
+  | `prod-polygon-usdc` | polygon | USDC | Accept USDC payments on Polygon |
+  | `prod-solana-usdc` | solana | USDC | Accept USDC payments on Solana |
+  | `prod-base-usdc` | base | USDC | Accept USDC payments on Base |
+</Accordion>
+
+<Accordion title="Should I reuse wallets?">
+  Yes — wallets are persistent and designed to be reused across many transactions. Do not create a new wallet for every payment or payout.
+
+  Instead, create a payment request (`POST /payments`) tied to an existing wallet each time you need to accept a new payment. PayChain generates a unique `payment_address` per payment so you can track individual transactions, all while reusing the same underlying wallet.
+</Accordion>

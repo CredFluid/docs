@@ -1,0 +1,122 @@
+---
+title: "PayChain API Pagination: Cursors, Filters & Page Navigation"
+sidebarTitle: "Pagination"
+description: "PayChain list endpoints return paginated results using cursor-based pagination. Learn how to fetch, navigate, and filter large result sets."
+---
+
+All PayChain list endpoints (`GET /payments`, `GET /wallets`, `GET /payouts`) use cursor-based pagination to return large result sets efficiently. Unlike offset-based pagination, cursors remain stable even when new records are inserted between pages.
+
+## Query Parameters
+
+Control pagination with the following query parameters:
+
+<ParamField query="limit" type="integer">
+  Number of results to return per page. **Default:** `20`. **Max:** `100`.
+</ParamField>
+
+<ParamField query="starting_after" type="string">
+  Return results whose ID comes after this resource ID. Use the `next_cursor` from the previous response to fetch the next page.
+</ParamField>
+
+<ParamField query="ending_before" type="string">
+  Return results whose ID comes before this resource ID. Use the `prev_cursor` from the current response to fetch the previous page.
+</ParamField>
+
+## Response Format
+
+Every list response wraps results in a `data` array and includes a `pagination` object:
+
+```json
+{
+  "data": [ /* array of resources */ ],
+  "pagination": {
+    "has_more": true,
+    "next_cursor": "pay_abc123",
+    "prev_cursor": null,
+    "total": 147
+  }
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `has_more` | boolean | `true` if additional pages exist beyond the current one. |
+| `next_cursor` | string \| null | Pass as `starting_after` to fetch the next page. `null` when on the last page. |
+| `prev_cursor` | string \| null | Pass as `ending_before` to fetch the previous page. `null` when on the first page. |
+| `total` | integer | Total number of records matching your query across all pages. |
+
+## Iterating All Pages
+
+The following examples show how to iterate through every page of results until `has_more` is `false`.
+
+<CodeGroup>
+
+```javascript Node.js
+const PayChain = require('@paychain/sdk');
+const client = new PayChain({ apiKey: 'pk_live_...' });
+
+async function fetchAllPayments() {
+  const payments = [];
+  let cursor = null;
+
+  do {
+    const response = await client.payments.list({
+      limit: 100,
+      ...(cursor && { starting_after: cursor }),
+    });
+
+    payments.push(...response.data);
+    cursor = response.pagination.next_cursor;
+  } while (response.pagination.has_more);
+
+  return payments;
+}
+```
+
+```python Python
+import paychain
+
+client = paychain.Client(api_key="pk_live_...")
+
+def fetch_all_payments():
+    payments = []
+    cursor = None
+
+    while True:
+        params = {"limit": 100}
+        if cursor:
+            params["starting_after"] = cursor
+
+        response = client.payments.list(**params)
+        payments.extend(response["data"])
+
+        if not response["pagination"]["has_more"]:
+            break
+
+        cursor = response["pagination"]["next_cursor"]
+
+    return payments
+```
+
+</CodeGroup>
+
+## Filtering
+
+List endpoints also accept filter query parameters to narrow results. You can combine multiple filters in a single request.
+
+| Filter | Description | Example |
+|--------|-------------|---------|
+| `status` | Filter by payment or payout status | `?status=completed` |
+| `network` | Filter by blockchain network | `?network=ethereum` |
+| `currency` | Filter by currency code | `?currency=USD` |
+| `created_after` | Return records created after this ISO 8601 timestamp | `?created_after=2024-01-01T00:00:00Z` |
+| `created_before` | Return records created before this ISO 8601 timestamp | `?created_before=2024-06-30T23:59:59Z` |
+
+```bash
+curl "https://api.paychain.io/v1/payments?status=completed&network=ethereum&limit=50&created_after=2024-01-01T00:00:00Z" \
+  -H 'Authorization: Bearer pk_live_...'
+```
+
+<Tip>
+  Use `starting_after` with the `id` of the **last item** in the current page's `data` array to fetch the next page. This is equivalent to passing `next_cursor` directly, since cursor values are resource IDs.
+</Tip>

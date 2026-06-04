@@ -1,0 +1,49 @@
+---
+title: "Securing Your PayChain Account and API Credentials"
+sidebarTitle: "Security"
+description: "Set up two-factor authentication, manage API key scopes, configure IP allowlists, and follow best practices to protect your PayChain account."
+---
+
+PayChain provides several security controls to protect your account and API access. This page covers two-factor authentication, API key management, IP allowlisting, and best practices.
+
+## Two-Factor Authentication (2FA)
+
+Two-factor authentication adds a second layer of protection to your PayChain login. To enable it, go to **Dashboard > Settings > Security > Two-Factor Authentication**.
+
+PayChain supports two 2FA methods:
+
+- **Authenticator App (TOTP)** — Use an app such as Google Authenticator, Authy, or 1Password to generate time-based one-time codes. This is the recommended method.
+- **SMS** — Receive a one-time code via text message. Note that SMS is more susceptible to SIM-swapping attacks than TOTP.
+
+Once you enable 2FA, PayChain prompts you for a verification code each time you log in. Store your backup codes in a secure location — you'll need them if you lose access to your authentication device.
+
+## API Key Best Practices
+
+Follow these practices to keep your API keys secure:
+
+- **Use separate keys per environment.** Generate one key for your test environment (`pk_test_`) and a separate key for live (`pk_live_`). Never use a live key in development.
+- **Apply the minimum required scope.** Grant each key only the permissions it needs. A key used only for reading payment status does not need write access.
+- **Rotate keys regularly.** Schedule key rotation on a recurring basis, and rotate immediately any time a key may have been exposed.
+- **Never expose keys in client-side code or version control.** Store API keys in environment variables or a secrets manager, not in your source code or public repositories.
+
+## IP Allowlisting
+
+You can restrict an API key to accept requests only from specific IP addresses. This prevents the key from being used even if it is leaked.
+
+To configure IP restrictions, go to **Dashboard > Settings > API Keys**, select **Edit Key** on the key you want to restrict, and enter your allowed addresses under **IP Restrictions**.
+
+Specify addresses in CIDR notation. For example:
+
+```text
+203.0.113.0/24
+```
+
+You can add multiple ranges, one per line. Requests from any IP not on the list are rejected with a `403 Forbidden` response.
+
+## Webhook Signature Verification
+
+PayChain signs every webhook it sends so you can verify that the request originated from PayChain and was not tampered with in transit. For full implementation details, including how to compute and validate the signature, see the [Webhooks](/concepts/webhooks) documentation.
+
+<Warning>
+  If you suspect an API key has been compromised, rotate it immediately from the Dashboard. Old keys are revoked as soon as the new one is generated.
+</Warning>

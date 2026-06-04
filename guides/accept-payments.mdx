@@ -1,0 +1,152 @@
+---
+title: "Accept On-Chain Payments from Customers with PayChain"
+sidebarTitle: "Accept Payments"
+description: "Learn how to accept USDC and other crypto payments on-chain using PayChain's API — from creating a wallet to confirming payment via webhook."
+---
+
+This guide walks you through the complete flow to accept on-chain payments — from creating a wallet to confirming payment receipt via webhook.
+
+<Steps>
+  <Step title="Create a receiving wallet">
+    Send a `POST` request to `/wallets` to create a dedicated wallet for receiving payments. Specify the currency, network, and a human-readable label so you can identify it later.
+
+    ```bash
+    curl -X POST https://api.paychain.io/v1/wallets \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "currency": "USDC",
+        "network": "ethereum",
+        "label": "my-store-wallet"
+      }'
+    ```
+
+    PayChain returns the new wallet object:
+
+    ```json
+    {
+      "id": "wal_xxx",
+      "currency": "USDC",
+      "network": "ethereum",
+      "label": "my-store-wallet",
+      "address": "0x1a2b3c4d5e6f...",
+      "created_at": "2024-01-15T10:00:00Z"
+    }
+    ```
+  </Step>
+
+  <Step title="Create a payment">
+    Send a `POST` request to `/payments` to generate a payment request tied to your wallet. Include the amount in the smallest currency unit (e.g., cents for USDC).
+
+    ```bash
+    curl -X POST https://api.paychain.io/v1/payments \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "amount": 5000,
+        "currency": "USDC",
+        "network": "ethereum",
+        "wallet_id": "wal_xxx",
+        "description": "Order #1234"
+      }'
+    ```
+
+    PayChain returns a payment object with a unique `payment_address` your customer will send funds to:
+
+    ```json
+    {
+      "id": "pay_abc123",
+      "amount": 5000,
+      "currency": "USDC",
+      "network": "ethereum",
+      "wallet_id": "wal_xxx",
+      "description": "Order #1234",
+      "status": "pending",
+      "payment_address": "0x9f8e7d6c5b4a...",
+      "created_at": "2024-01-15T10:05:00Z",
+      "expires_at": "2024-01-15T11:05:00Z"
+    }
+    ```
+
+    <Tip>Store the payment ID in your order record so you can match webhook events.</Tip>
+  </Step>
+
+  <Step title="Share the payment address">
+    Display the `payment_address` from the response to your customer — on a checkout page, invoice, or confirmation email. Your customer sends the exact amount of USDC to that address on the Ethereum network.
+
+    Make sure you communicate:
+    - The **exact amount** to send (`5000` units = `50.00 USDC`)
+    - The **correct network** (`ethereum`) to avoid lost funds
+    - The **expiry time** if your payment has one
+  </Step>
+
+  <Step title="Listen for webhooks">
+    PayChain sends a webhook event to your registered endpoint when the payment status changes. Set up a minimal Express handler to receive and verify these events.
+
+    ```javascript
+    import express from "express";
+    import crypto from "crypto";
+
+    const app = express();
+
+    // Use express.raw to access the raw request body for signature verification
+    app.post(
+      "/webhooks/paychain",
+      express.raw({ type: "application/json" }),
+      (req, res) => {
+        const signature = req.headers["x-paychain-signature"];
+        const secret = process.env.PAYCHAIN_WEBHOOK_SECRET;
+
+        // Verify the HMAC-SHA256 signature
+        const expectedSignature = crypto
+          .createHmac("sha256", secret)
+          .update(req.body)
+          .digest("hex");
+
+        if (signature !== expectedSignature) {
+          return res.status(401).send("Invalid signature");
+        }
+
+        // Acknowledge receipt immediately
+        res.status(200).send("OK");
+
+        // Parse and handle the event
+        const event = JSON.parse(req.body);
+
+        if (event.type === "payment.completed") {
+          const payment = event.data;
+          console.log(`Payment ${payment.id} completed for ${payment.amount} ${payment.currency}`);
+          // Update your order or database here
+        }
+      }
+    );
+
+    app.listen(3000);
+    ```
+
+    <Note>Always verify the webhook signature before updating your records.</Note>
+  </Step>
+
+  <Step title="Handle payment completion">
+    When you receive a `payment.completed` event, check that `payment.status === 'completed'` and update your internal order or database accordingly. This is your signal that the funds have been confirmed on-chain and credited to your wallet.
+
+    ```javascript
+    if (event.type === "payment.completed") {
+      const payment = event.data;
+
+      if (payment.status === "completed") {
+        // Update your order record using payment.id as the reference key
+        await myDatabase.updateOrder({
+          where: { paychainPaymentId: payment.id },
+          data: { status: "paid", paidAt: payment.completed_at },
+        });
+      }
+    }
+    ```
+
+    Common actions at this stage include:
+    - Marking the order as paid in your database
+    - Triggering fulfillment or shipment workflows
+    - Sending a confirmation email to your customer
+  </Step>
+</Steps>

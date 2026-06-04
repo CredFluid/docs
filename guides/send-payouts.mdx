@@ -1,0 +1,146 @@
+---
+title: "Send On-Chain Payouts to External Wallets via PayChain"
+sidebarTitle: "Send Payouts"
+description: "Learn how to send on-chain payouts to external wallet addresses using PayChain's Payouts API, including error handling and status tracking."
+---
+
+This guide explains how to send funds from a PayChain wallet to any external wallet address on supported networks.
+
+<Note>
+  You need a funded PayChain wallet before sending payouts. See the [Manage Wallets](/guides/manage-wallets) guide to create and fund one.
+</Note>
+
+<Steps>
+  <Step title="Verify wallet balance">
+    Before creating a payout, confirm your wallet has sufficient available funds. Send a `GET` request to `/wallets/{id}/balance`.
+
+    ```bash
+    curl https://api.paychain.io/v1/wallets/wal_xxx/balance \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    ```
+
+    PayChain returns the current balance breakdown:
+
+    ```json
+    {
+      "available": "100.00",
+      "pending": "0.00",
+      "currency": "USDC"
+    }
+    ```
+
+    Only `available` funds can be used for payouts. The `pending` amount represents funds awaiting on-chain confirmations.
+  </Step>
+
+  <Step title="Create a payout">
+    Send a `POST` request to `/payouts` with your wallet ID, the destination address, and the transfer details.
+
+    <Warning>
+      Payouts are irreversible once processing. Double-check the `destination_address` before creating a payout.
+    </Warning>
+
+    ```bash
+    curl -X POST https://api.paychain.io/v1/payouts \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "wallet_id": "wal_xxx",
+        "destination_address": "0xABC...",
+        "amount": 5000,
+        "currency": "USDC",
+        "network": "ethereum",
+        "description": "Vendor payment"
+      }'
+    ```
+
+    PayChain returns a payout object:
+
+    ```json
+    {
+      "id": "pay_out_def456",
+      "wallet_id": "wal_xxx",
+      "destination_address": "0xABC...",
+      "amount": 5000,
+      "currency": "USDC",
+      "network": "ethereum",
+      "description": "Vendor payment",
+      "status": "pending",
+      "estimated_arrival": "2024-01-15T10:10:00Z",
+      "created_at": "2024-01-15T10:05:00Z"
+    }
+    ```
+
+    <Tip>Use the sandbox (`pk_test_` key) to test payout flows without moving real funds.</Tip>
+  </Step>
+
+  <Step title="Track payout status">
+    Poll `GET /payouts/{id}` to monitor your payout as it moves through the processing pipeline.
+
+    ```bash
+    curl https://api.paychain.io/v1/payouts/pay_out_def456 \
+      -H "Authorization: Bearer YOUR_API_KEY"
+    ```
+
+    A payout transitions through the following states:
+
+    | Status | Description |
+    |---|---|
+    | `pending` | Payout created; not yet submitted to the network |
+    | `processing` | Transaction submitted on-chain; awaiting confirmations |
+    | `completed` | Confirmed on-chain; funds received by the destination |
+    | `failed` | Payout could not be completed (see Handling Failures below) |
+  </Step>
+
+  <Step title="Listen for payout webhooks">
+    Instead of polling, register a webhook endpoint to receive real-time status updates. PayChain emits the following payout events:
+
+    - **`payout.completed`** — the payout was confirmed on-chain successfully
+    - **`payout.failed`** — the payout could not be processed
+
+    See the [Webhook Setup](/guides/webhooks-setup) guide to register your endpoint and verify event signatures.
+
+    ```javascript
+    if (event.type === "payout.completed") {
+      const payout = event.data;
+      // payout.id will have the pay_out_ prefix, e.g. "pay_out_def456"
+      console.log(`Payout ${payout.id} completed — ${payout.amount} ${payout.currency} sent.`);
+      // Mark your internal record as settled
+    }
+
+    if (event.type === "payout.failed") {
+      const payout = event.data;
+      console.error(`Payout ${payout.id} failed: ${payout.failure_reason}`);
+      // Trigger your retry or alerting logic
+    }
+    ```
+  </Step>
+</Steps>
+
+## Handling Failures
+
+When a payout fails, PayChain sends a `payout.failed` webhook event. The event payload includes a `failure_reason` field that explains why the payout could not be completed.
+
+Common failure reasons include:
+
+| Reason | Description |
+|---|---|
+| `insufficient_balance` | Your wallet didn't have enough available funds at the time of processing |
+| `invalid_address` | The destination address is malformed or does not exist on the specified network |
+| `network_error` | A transient on-chain issue prevented the transaction from being submitted |
+
+**To retry a failed payout**, create a new payout request — do not resubmit the original. Before retrying, address the underlying cause (e.g., top up your wallet balance or correct the destination address).
+
+```bash
+# Retry by creating a new payout after fixing the issue
+curl -X POST https://api.paychain.io/v1/payouts \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "wallet_id": "wal_xxx",
+    "destination_address": "0xCORRECTED...",
+    "amount": 5000,
+    "currency": "USDC",
+    "network": "ethereum",
+    "description": "Vendor payment (retry)"
+  }'
+```

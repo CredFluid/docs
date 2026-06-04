@@ -1,0 +1,78 @@
+---
+title: "PayChain API Error Handling: Status Codes & Retry Strategy"
+sidebarTitle: "Errors"
+description: "PayChain API errors use consistent JSON format with code, message, and details fields. Reference for all HTTP status codes and error codes."
+---
+
+PayChain returns structured JSON error responses so your integration can handle failures programmatically. Every error includes a machine-readable `code` and a human-readable `message`.
+
+## Error Object
+
+All error responses follow this consistent shape:
+
+```json
+{
+  "error": {
+    "code": "invalid_params",
+    "message": "The 'amount' field must be a positive integer.",
+    "details": {
+      "field": "amount",
+      "value": -100
+    }
+  }
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `code` | string | Machine-readable error code. Use this in conditional logic. |
+| `message` | string | Human-readable description of what went wrong. |
+| `details` | object | Optional. Additional context such as the offending field and value. |
+
+## HTTP Status Codes
+
+PayChain uses standard HTTP status codes to indicate the outcome of every request:
+
+| Code | Meaning |
+|------|---------|
+| `200` | Success |
+| `201` | Resource created |
+| `400` | Bad request — malformed JSON or missing required fields |
+| `401` | Unauthorized — invalid or missing API key |
+| `403` | Forbidden — your key lacks the required scope |
+| `404` | Not found — no resource exists with that ID |
+| `409` | Conflict — duplicate idempotency key with a different request body |
+| `422` | Validation error — request is well-formed but fails business logic |
+| `429` | Rate limited — you have exceeded the request limit |
+| `500` | Server error — something went wrong on PayChain's side |
+| `503` | Service unavailable — the API is temporarily unable to process requests |
+
+## Retrying Errors
+
+Retry `429` and `5xx` errors using **exponential backoff with jitter**. Do **not** retry `4xx` errors — they indicate a problem with your request that will produce the same failure on every attempt.
+
+```text
+max_retries = 4
+base_delay  = 1.0   // seconds
+
+for attempt in 0..max_retries:
+    response = send_request()
+
+    if response.status < 500 and response.status != 429:
+        break  // success or a 4xx we should not retry
+
+    if attempt == max_retries:
+        raise MaxRetriesExceeded(response)
+
+    // Exponential backoff with random jitter
+    delay = base_delay * (2 ** attempt) + random(0, 1)
+    sleep(delay)
+```
+
+Adding jitter (a small random offset) prevents a surge of retrying clients from hammering the API in lockstep.
+
+## Idempotency and Retries
+
+When you retry a `5xx` error, you risk creating duplicate resources if the server processed your request before it failed. Prevent this by including an `Idempotency-Key` header on every POST request.
+
+If PayChain already processed a request with that key, retrying with the same key returns the **original response** — no duplicate resource is created. See the [Overview](/api-reference/overview#idempotency) for details on generating idempotency keys.

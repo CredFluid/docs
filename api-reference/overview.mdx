@@ -1,0 +1,89 @@
+---
+title: "PayChain REST API Overview: Base URL & Request Format"
+sidebarTitle: "Overview"
+description: "PayChain's REST API lets you manage payments, wallets, and payouts programmatically. Base URL, versioning, and request format explained."
+---
+
+The PayChain REST API gives you programmatic access to payments, wallets, payouts, and webhooks. All requests use HTTPS and return JSON responses.
+
+## Base URL
+
+All API requests target the following base URL:
+
+```bash
+https://api.paychain.io/v1
+```
+
+## Versioning
+
+The current API version is **v1**, indicated by the `/v1` path prefix on every request.
+
+PayChain announces breaking changes at least **90 days in advance** so your integration has time to adapt. Non-breaking changes — such as new fields on existing resources or new endpoints — may be added at any time without prior notice. Build your integration to gracefully ignore unknown fields in API responses.
+
+## Request Format
+
+All requests must include the `Content-Type: application/json` header. Request bodies must be valid JSON.
+
+```bash
+curl https://api.paychain.io/v1/wallets/wal_abc123 \
+  -H 'Authorization: Bearer pk_live_...' \
+  -H 'Content-Type: application/json'
+```
+
+## Response Format
+
+Every API response is JSON. Successful responses return the requested resource object or an array of resources. Error responses always return a structured error object.
+
+**Success response (single resource):**
+```json
+{
+  "id": "pay_abc123",
+  "amount": 5000,
+  "currency": "USD",
+  "status": "completed"
+}
+```
+
+**Error response:**
+```json
+{
+  "error": {
+    "code": "not_found",
+    "message": "No payment with that ID exists."
+  }
+}
+```
+
+## Idempotency
+
+POST requests accept an `Idempotency-Key` header so you can safely retry a request without creating duplicate resources. If PayChain receives two requests with the same key, the second request returns the result of the first without re-executing it.
+
+Use a unique string for each logical operation — a UUID is recommended.
+
+```bash
+curl https://api.paychain.io/v1/payments \
+  -X POST \
+  -H 'Authorization: Bearer pk_live_...' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000' \
+  -d '{"amount": 5000, "currency": "USD", "network": "ethereum"}'
+```
+
+Idempotency keys expire after **24 hours**. Reusing a key after expiry creates a new request.
+
+## Quick Reference
+
+<CardGroup cols={2}>
+  <Card title="Auth" icon="key" href="/api-reference/authentication">
+    Learn how to authenticate your API requests with API keys and Bearer tokens.
+  </Card>
+  <Card title="Errors" icon="circle-exclamation" href="/api-reference/errors">
+    Understand error codes, HTTP status codes, and how to retry failed requests.
+  </Card>
+  <Card title="Pagination" icon="list" href="/api-reference/pagination">
+    Navigate large result sets using cursor-based pagination on list endpoints.
+  </Card>
+  <Card title="Create Payment" icon="credit-card" href="/api-reference/payments/create">
+    Initiate an on-chain payment request via the API.
+  </Card>
+</CardGroup>

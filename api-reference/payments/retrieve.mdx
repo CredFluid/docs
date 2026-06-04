@@ -1,0 +1,105 @@
+---
+title: "Retrieve a Payment by ID — PayChain Payments API"
+sidebarTitle: "Retrieve Payment"
+description: "GET /payments/{id} — Retrieve a single payment by ID. Returns the full payment object with current status and on-chain transaction details."
+---
+
+Retrieve the current state of any payment using its unique ID. Use this to poll payment status or fetch details for display.
+
+<Note>
+  Instead of polling, use [webhooks](/concepts/webhooks) to receive real-time status updates. Webhooks reduce latency and eliminate unnecessary API calls.
+</Note>
+
+## Endpoint
+
+```
+GET https://api.paychain.io/v1/payments/{id}
+```
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the payment to retrieve. Always prefixed with `pay_`.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the payment. Always prefixed with `pay_`.
+</ResponseField>
+
+<ResponseField name="amount" type="integer">
+  Amount in the smallest unit of the currency.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Currency code for the payment.
+</ResponseField>
+
+<ResponseField name="network" type="string">
+  Blockchain network the payment is configured for.
+</ResponseField>
+
+<ResponseField name="wallet_id" type="string">
+  ID of the receiving PayChain wallet.
+</ResponseField>
+
+<ResponseField name="payment_address" type="string">
+  The on-chain address the payer must send funds to.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the payment. One of: `pending`, `processing`, `completed`, `failed`, `cancelled`.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  The human-readable description provided at creation.
+</ResponseField>
+
+<ResponseField name="metadata" type="object">
+  The custom key-value pairs attached at creation.
+</ResponseField>
+
+<ResponseField name="tx_hash" type="string | null">
+  The on-chain transaction hash once the payment has been broadcast to the network. `null` until the transaction is detected.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the payment was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 timestamp of the most recent update to the payment.
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl --request GET \
+  --url https://api.paychain.io/v1/payments/pay_01h9xkz8n5e3v7qp2r4m6t0ab \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "pay_01h9xkz8n5e3v7qp2r4m6t0ab",
+  "amount": 1000000,
+  "currency": "USDC",
+  "network": "ethereum",
+  "wallet_id": "wlt_01h9xkz8n5e3v7qp2r4m6t0yw",
+  "payment_address": "0x4a9d2b1c8e3f5a7b0d6c9e2f1a4b7c0d3e6f9a2b",
+  "status": "completed",
+  "description": "Order #1042 — Acme Corp",
+  "metadata": {
+    "order_id": "1042",
+    "customer_id": "cus_98765"
+  },
+  "tx_hash": "0xd3f1a2b4c5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2",
+  "created_at": "2024-06-15T10:22:04Z",
+  "updated_at": "2024-06-15T10:28:51Z"
+}
+```

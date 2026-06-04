@@ -1,0 +1,182 @@
+---
+title: "Set Up PayChain Webhooks for Real-Time Event Updates"
+sidebarTitle: "Webhook Setup"
+description: "Configure PayChain webhooks to receive real-time payment and payout events. Includes endpoint setup, signature verification, and testing."
+---
+
+Webhooks allow PayChain to notify your application automatically when events occur. This guide walks you through registering a webhook endpoint, verifying signatures, and testing your integration.
+
+<Steps>
+  <Step title="Create a webhook endpoint">
+    Send a `POST` request to `/webhooks` to register your application's URL and specify which events you want to receive.
+
+    ```bash
+    curl -X POST https://api.paychain.io/v1/webhooks \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "url": "https://yourapp.com/webhooks/paychain",
+        "events": [
+          "payment.completed",
+          "payment.failed",
+          "payout.completed"
+        ]
+      }'
+    ```
+
+    PayChain returns the new webhook configuration, including a `secret` you'll use to verify incoming events:
+
+    ```json
+    {
+      "id": "wh_ghi789",
+      "url": "https://yourapp.com/webhooks/paychain",
+      "events": [
+        "payment.completed",
+        "payment.failed",
+        "payout.completed"
+      ],
+      "secret": "whsec_xxxxxxxxxxxxxxxxxxxxxxxx",
+      "created_at": "2024-01-15T10:00:00Z"
+    }
+    ```
+  </Step>
+
+  <Step title="Save your webhook secret">
+    The `secret` field is **only shown once** at creation time. Copy it immediately and store it as a secure environment variable in your application. You will not be able to retrieve it again from the API.
+
+    ```bash
+    # Add to your environment configuration
+    PAYCHAIN_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxxxxxxxxxxxxx
+    ```
+
+    Never hard-code your webhook secret in source code or commit it to version control. Use your platform's secrets management (e.g., AWS Secrets Manager, Vercel Environment Variables, Doppler) to inject it at runtime.
+  </Step>
+
+  <Step title="Implement your endpoint">
+    Build an Express handler that reads the raw request body, verifies the `X-PayChain-Signature` header, returns `200` immediately, and then processes the event asynchronously.
+
+    <Warning>
+      Always verify the `X-PayChain-Signature` header — never trust webhook payloads without verification.
+    </Warning>
+
+    ```javascript
+    import express from "express";
+    import crypto from "crypto";
+
+    const app = express();
+
+    app.post(
+      "/webhooks/paychain",
+      // Use express.raw to preserve the original body for signature verification
+      express.raw({ type: "application/json" }),
+      (req, res) => {
+        const signature = req.headers["x-paychain-signature"];
+        const secret = process.env.PAYCHAIN_WEBHOOK_SECRET;
+
+        // Compute the expected HMAC-SHA256 signature
+        const expectedSignature = crypto
+          .createHmac("sha256", secret)
+          .update(req.body)
+          .digest("hex");
+
+        // Reject requests with an invalid signature
+        if (signature !== expectedSignature) {
+          return res.status(401).send("Invalid signature");
+        }
+
+        // Acknowledge receipt immediately — PayChain expects a 200 within 5 seconds
+        res.status(200).send("OK");
+
+        // Parse the event and process it after responding
+        const event = JSON.parse(req.body);
+
+        switch (event.type) {
+          case "payment.completed":
+            handlePaymentCompleted(event.data);
+            break;
+          case "payment.failed":
+            handlePaymentFailed(event.data);
+            break;
+          case "payout.completed":
+            handlePayoutCompleted(event.data);
+            break;
+          default:
+            console.log(`Unhandled event type: ${event.type}`);
+        }
+      }
+    );
+
+    app.listen(3000);
+    ```
+
+    <Note>
+      PayChain retries failed webhooks up to 5 times using exponential backoff: 1 minute, 5 minutes, 30 minutes, 2 hours, and 8 hours after the initial attempt. Ensure your endpoint is idempotent by checking event IDs before processing — you may receive the same event more than once.
+    </Note>
+  </Step>
+
+  <Step title="Test your endpoint">
+    Before going live, use the **Dashboard** to send test events to your endpoint.
+
+    1. Go to **Dashboard → Webhooks** and select your registered endpoint
+    2. Click **Send Test Event** and choose an event type (e.g., `payment.completed`)
+    3. PayChain sends a sample payload to your URL
+    4. Verify your handler returns `200` and processes the event as expected
+
+    You can also use a tool like [ngrok](https://ngrok.com) to expose a local server for testing:
+
+    ```bash
+    ngrok http 3000
+    # Use the generated HTTPS URL as your webhook URL during development
+    ```
+  </Step>
+
+  <Step title="Go live">
+    When you're ready to accept real events, swap your test API key for your live key. Replace `pk_test_` with `pk_live_` in your API calls — your registered webhooks and secrets remain the same.
+
+    ```bash
+    # Test environment
+    Authorization: Bearer pk_test_xxxxxxxxxxxx
+
+    # Live environment
+    Authorization: Bearer pk_live_xxxxxxxxxxxx
+    ```
+
+    Confirm your live endpoint is reachable over HTTPS and that your `PAYCHAIN_WEBHOOK_SECRET` environment variable is set correctly in your production environment.
+  </Step>
+</Steps>
+
+## Listing and Managing Webhooks
+
+### List all webhook endpoints
+
+Send a `GET` request to `/webhooks` to retrieve all registered endpoints for your account.
+
+```bash
+curl https://api.paychain.io/v1/webhooks \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "wh_ghi789",
+      "url": "https://yourapp.com/webhooks/paychain",
+      "events": ["payment.completed", "payment.failed", "payout.completed"],
+      "created_at": "2024-01-15T10:00:00Z"
+    }
+  ],
+  "total": 1
+}
+```
+
+### Remove a webhook endpoint
+
+Send a `DELETE` request to `/webhooks/{id}` to unregister an endpoint. PayChain stops sending events to that URL immediately.
+
+```bash
+curl -X DELETE https://api.paychain.io/v1/webhooks/wh_ghi789 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+A successful deletion returns a `204 No Content` response.

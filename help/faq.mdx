@@ -1,0 +1,66 @@
+---
+title: "PayChain Frequently Asked Questions: Accounts and API"
+sidebarTitle: "FAQ"
+description: "Find answers to common questions about PayChain accounts, payments, wallets, fees, supported currencies, and blockchain networks in one place."
+---
+
+Find quick answers to the most common questions about using PayChain.
+
+<AccordionGroup>
+  <Accordion title="What currencies and networks does PayChain support?">
+    PayChain supports the following currencies and networks:
+
+    | Currency | Supported Networks |
+    |---|---|
+    | USDC | Ethereum, Polygon, Solana, Base |
+    | ETH | Ethereum, Base |
+    | MATIC | Polygon |
+    | SOL | Solana |
+
+    You specify the currency and network when you create a wallet or initiate a payment.
+  </Accordion>
+
+  <Accordion title="Is there a sandbox/test environment?">
+    Yes. PayChain provides a full test environment so you can build and validate your integration without moving real funds. Use API keys that begin with `pk_test_` to access the test environment. Test payments complete instantly and simulate on-chain confirmations automatically, so you don't need to wait for block times during development.
+  </Accordion>
+
+  <Accordion title="How long do payments take to confirm?">
+    Confirmation times depend on the network:
+
+    | Network | Typical Confirmation Time |
+    |---|---|
+    | Ethereum | ~3 minutes |
+    | Polygon | ~2 minutes |
+    | Solana | ~10 seconds |
+    | Base | ~2 minutes |
+
+    Times may be longer during periods of high network congestion.
+  </Accordion>
+
+  <Accordion title="What are PayChain's fees?">
+    PayChain charges **0.5% per payment**. There is no monthly fee on the Starter plan. Growth and Enterprise plans include volume-based pricing and additional features — contact [sales@paychain.io](mailto:sales@paychain.io) for a quote.
+  </Accordion>
+
+  <Accordion title="Can I use PayChain with my existing wallet?">
+    No. PayChain uses managed wallets that it controls on your behalf to ensure secure, reliable transaction processing. You cannot connect an external wallet (such as MetaMask) directly to PayChain. However, you can withdraw your funds to any external wallet address at any time using the Payouts feature.
+  </Accordion>
+
+  <Accordion title="How do I withdraw funds?">
+    Create a payout using the Payouts API and provide your external wallet address as the destination. PayChain transfers the specified amount from your managed wallet to that address on-chain. See the [Payouts API reference](/api-reference/payouts) for full details.
+  </Accordion>
+
+  <Accordion title="What happens if a payment fails?">
+    When a payment fails, it moves to `failed` status. No funds are moved — the transaction is not submitted on-chain or is rejected before settlement. To retry, create a new payment object. You do not need to modify the original failed payment.
+  </Accordion>
+
+  <Accordion title="Is PayChain PCI compliant?">
+    PayChain processes on-chain cryptocurrency payments, so PCI DSS does not apply. PCI DSS governs the handling of traditional card payment data, which PayChain does not process. All PayChain transactions are recorded on the blockchain and are publicly verifiable.
+  </Accordion>
+
+  <Accordion title="How do I contact support?">
+    You can reach the PayChain support team in two ways:
+
+    - **Email:** [support@paychain.io](mailto:support@paychain.io)
+    - **Live chat:** Available directly inside the PayChain Dashboard — click the chat icon in the bottom-right corner.
+  </Accordion>
+</AccordionGroup>

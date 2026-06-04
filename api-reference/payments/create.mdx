@@ -1,0 +1,142 @@
+---
+title: "Create a Payment Request — PayChain Payments API"
+sidebarTitle: "Create Payment"
+description: "POST /payments — Create a new on-chain payment request. Accepts amount, currency, network, wallet_id, and optional metadata. Returns payment object."
+---
+
+Use this endpoint to create a new payment request. PayChain returns a payment object with a `payment_address` your customer should send funds to.
+
+## Endpoint
+
+```
+POST https://api.paychain.io/v1/payments
+```
+
+## Request
+
+### Headers
+
+<ParamField header="Idempotency-Key" type="string">
+  A unique key you provide to safely retry the request without creating duplicate payments. If you submit a request with a key that matches an existing payment, PayChain returns the original payment object.
+</ParamField>
+
+### Body
+
+<ParamField body="amount" type="integer" required>
+  Amount in the smallest unit of the currency. For example, `1000000` equals 1 USDC (6 decimals) or `1000000000000000000` equals 1 ETH (18 decimals).
+</ParamField>
+
+<ParamField body="currency" type="string" required>
+  Currency code for the payment. One of: `USDC`, `ETH`, `MATIC`, `SOL`.
+</ParamField>
+
+<ParamField body="network" type="string" required>
+  Blockchain network to receive the payment on. One of: `ethereum`, `polygon`, `solana`, `base`.
+</ParamField>
+
+<ParamField body="wallet_id" type="string" required>
+  ID of the PayChain wallet that will receive the funds.
+</ParamField>
+
+<ParamField body="description" type="string">
+  A human-readable description of the payment. Maximum 255 characters.
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  A set of key-value pairs you can attach for your own record-keeping or downstream processing. Maximum 50 keys. Keys and values must be strings.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the payment. Always prefixed with `pay_`.
+</ResponseField>
+
+<ResponseField name="amount" type="integer">
+  Amount in the smallest unit of the currency, as submitted.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Currency code for the payment.
+</ResponseField>
+
+<ResponseField name="network" type="string">
+  Blockchain network the payment is configured for.
+</ResponseField>
+
+<ResponseField name="wallet_id" type="string">
+  ID of the receiving PayChain wallet.
+</ResponseField>
+
+<ResponseField name="payment_address" type="string">
+  The on-chain address your customer must send funds to. Display this address to the payer.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the payment. One of: `pending`, `processing`, `completed`, `failed`, `cancelled`.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  The human-readable description provided at creation.
+</ResponseField>
+
+<ResponseField name="metadata" type="object">
+  The custom key-value pairs you attached at creation.
+</ResponseField>
+
+<ResponseField name="tx_hash" type="string | null">
+  The on-chain transaction hash once the payment has been broadcast to the network. `null` until the transaction is detected.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the payment was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 timestamp of the most recent update to the payment.
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://api.paychain.io/v1/payments \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --header 'Idempotency-Key: a1b2c3d4-e5f6-7890-abcd-ef1234567890' \
+  --data '{
+    "amount": 1000000,
+    "currency": "USDC",
+    "network": "ethereum",
+    "wallet_id": "wlt_01h9xkz8n5e3v7qp2r4m6t0yw",
+    "description": "Order #1042 — Acme Corp",
+    "metadata": {
+      "order_id": "1042",
+      "customer_id": "cus_98765"
+    }
+  }'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "pay_01h9xkz8n5e3v7qp2r4m6t0ab",
+  "amount": 1000000,
+  "currency": "USDC",
+  "network": "ethereum",
+  "wallet_id": "wlt_01h9xkz8n5e3v7qp2r4m6t0yw",
+  "payment_address": "0x4a9d2b1c8e3f5a7b0d6c9e2f1a4b7c0d3e6f9a2b",
+  "status": "pending",
+  "description": "Order #1042 — Acme Corp",
+  "metadata": {
+    "order_id": "1042",
+    "customer_id": "cus_98765"
+  },
+  "tx_hash": null,
+  "created_at": "2024-06-15T10:22:04Z",
+  "updated_at": "2024-06-15T10:22:04Z"
+}
+```

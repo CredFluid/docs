@@ -1,0 +1,75 @@
+---
+title: "PayChain API Error Codes and HTTP Status Reference"
+sidebarTitle: "Error Codes"
+description: "Complete reference for all PayChain API error codes, HTTP status codes, and recommended handling strategies for each error in your integration."
+---
+
+All PayChain API errors follow a consistent format. Understanding error codes helps you build resilient integrations that handle failures gracefully.
+
+## Error Response Format
+
+Every error response from the PayChain API includes an `error` object with a machine-readable `code`, a human-readable `message`, and an optional `details` object that provides additional context specific to the error.
+
+```json
+{
+  "error": {
+    "code": "insufficient_balance",
+    "message": "The wallet does not have sufficient available balance for this payout.",
+    "details": {
+      "available": "45.00",
+      "requested": "100.00",
+      "currency": "USDC"
+    }
+  }
+}
+```
+
+Use the `code` field to drive error-handling logic in your application, and surface the `message` to your internal logs or support workflows.
+
+## HTTP Status Codes
+
+PayChain uses standard HTTP status codes to indicate the outcome of every request.
+
+| Status | Meaning | Common Cause |
+|---|---|---|
+| `200 OK` | Request succeeded. | — |
+| `201 Created` | Resource successfully created. | — |
+| `400 Bad Request` | The request was malformed. | Invalid JSON syntax or a missing required field. |
+| `401 Unauthorized` | Authentication failed. | Invalid or missing API key. |
+| `403 Forbidden` | Authorization failed. | The API key does not have the scope required for this action. |
+| `404 Not Found` | Resource does not exist. | The ID in the path does not match any resource in your account. |
+| `409 Conflict` | Request conflicts with existing state. | A duplicate idempotency key was submitted with different parameters. |
+| `422 Unprocessable Entity` | Request body failed validation. | One or more fields contain invalid values. Check `error.details`. |
+| `429 Too Many Requests` | Rate limit exceeded. | Your integration is sending requests too frequently. Back off and retry. |
+| `500 Internal Server Error` | Unexpected server error. | An error occurred on the PayChain side. Contact support if it persists. |
+| `503 Service Unavailable` | A dependent service is temporarily unavailable. | The target blockchain network is unreachable. Retry after a short delay. |
+
+## Error Codes
+
+The following table lists all PayChain error codes, the HTTP status they accompany, and guidance on how to handle each one.
+
+| Code | HTTP Status | Description |
+|---|---|---|
+| `unauthorized` | 401 | Invalid or missing API key. Verify the `Authorization` header is formatted as `Bearer pk_...` and the key is active. |
+| `forbidden` | 403 | The API key lacks the required scope for this action. Use a key with the appropriate permissions or update the key's scopes in the Dashboard. |
+| `not_found` | 404 | The requested resource does not exist. Confirm the ID is correct and belongs to your account. |
+| `invalid_params` | 422 | One or more parameters failed validation. Inspect `error.details` for field-level error messages. |
+| `insufficient_balance` | 422 | The wallet has insufficient available balance for this payout. Check the wallet's `available` balance before retrying. |
+| `invalid_address` | 422 | The destination address is invalid for the specified network. Verify the address format matches the target network. |
+| `duplicate_payment` | 409 | A payment with this idempotency key already exists but was created with different parameters. Use a new idempotency key or retrieve the existing payment. |
+| `rate_limited` | 429 | Too many requests. Implement exponential backoff and retry after a delay. |
+| `network_unavailable` | 503 | The target blockchain network is temporarily unavailable. Monitor the [PayChain Status Page](https://status.paychain.io) and retry later. |
+| `internal_error` | 500 | An unexpected error occurred on the PayChain side. Retry the request once, then contact support if the error persists. |
+
+## Rate Limits
+
+PayChain enforces the following rate limits per API key:
+
+- **Standard endpoints** — 100 requests per minute.
+- **Webhook management endpoints** — 10 requests per minute.
+
+When you exceed a rate limit, PayChain returns a `429 Too Many Requests` response. Implement exponential backoff in your retry logic: wait a short initial interval, then double the wait time with each subsequent retry until the request succeeds or you reach your maximum retry count.
+
+<Tip>
+  Use the `X-Request-Id` response header when reporting issues to PayChain support. This ID uniquely identifies the specific API request and allows the support team to locate the relevant server logs quickly.
+</Tip>

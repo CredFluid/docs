@@ -1,0 +1,146 @@
+---
+title: "PayChain Quickstart: Accept Your First On-Chain Payment"
+sidebarTitle: "Quickstart"
+description: "Follow this step-by-step guide to create a wallet, accept an incoming payment, and receive a webhook confirmation with PayChain's REST API."
+---
+
+This guide walks you through the core PayChain workflow: creating an account, generating an API key, spinning up a wallet, accepting an incoming payment, and handling the webhook confirmation. By the end, you'll have a working integration you can build on.
+
+<Tip>
+  Use `pk_test_` keys to test in sandbox mode — no real funds are moved.
+</Tip>
+
+<Steps>
+  <Step title="Create your account">
+    Go to [app.paychain.io](https://app.paychain.io) and sign up for a free account. Once you're in the dashboard, navigate to **Settings > API Keys** to manage your credentials.
+  </Step>
+
+  <Step title="Get your API key">
+    Copy your secret key from the **API Keys** page. PayChain issues two key types:
+
+    - **`pk_test_...`** — Sandbox key. Transactions are simulated and no real funds move.
+    - **`pk_live_...`** — Production key. Transactions settle on-chain with real funds.
+
+    Keep both keys private and never commit them to source control.
+  </Step>
+
+  <Step title="Create a wallet">
+    Send a `POST` request to `/wallets` to provision a new blockchain wallet. PayChain generates the address instantly.
+
+    ```bash
+    curl https://api.paychain.io/v1/wallets \
+      -X POST \
+      -H 'Authorization: Bearer pk_test_YOUR_API_KEY' \
+      -H 'Content-Type: application/json' \
+      -d '{"currency": "USDC", "network": "ethereum"}'
+    ```
+
+    PayChain responds with the new wallet details:
+
+    ```json
+    {
+      "id": "wal_3k9fXmQ2pLvNcR7t",
+      "address": "0x4a8b2c1d9e0f3a7b6c5d4e3f2a1b0c9d8e7f6a5b",
+      "currency": "USDC",
+      "network": "ethereum",
+      "balance": "0.000000",
+      "created_at": "2024-11-01T10:23:45Z"
+    }
+    ```
+
+    Save the `id` — you'll reference it when creating payments.
+  </Step>
+
+  <Step title="Accept a payment">
+    Create a payment request against the wallet you just provisioned. Set `amount` in the smallest unit of the currency (e.g., USDC uses 6 decimal places).
+
+    ```bash
+    curl https://api.paychain.io/v1/payments \
+      -X POST \
+      -H 'Authorization: Bearer pk_test_YOUR_API_KEY' \
+      -H 'Content-Type: application/json' \
+      -d '{
+        "amount": "100.00",
+        "currency": "USDC",
+        "wallet_id": "wal_3k9fXmQ2pLvNcR7t",
+        "description": "Invoice #1042 — Annual subscription"
+      }'
+    ```
+
+    A successful request returns the pending payment object:
+
+    ```json
+    {
+      "id": "pay_7rTxKpW1mNqSvL2u",
+      "amount": "100.00",
+      "currency": "USDC",
+      "wallet_id": "wal_3k9fXmQ2pLvNcR7t",
+      "description": "Invoice #1042 — Annual subscription",
+      "status": "pending",
+      "created_at": "2024-11-01T10:25:00Z"
+    }
+    ```
+
+    Share the wallet `address` with your payer. PayChain monitors the address and updates the payment status automatically when funds arrive.
+  </Step>
+
+  <Step title="Register a webhook">
+    Tell PayChain where to deliver event notifications by registering a webhook endpoint. PayChain will `POST` to this URL whenever a payment status changes.
+
+    ```bash
+    curl https://api.paychain.io/v1/webhooks \
+      -X POST \
+      -H 'Authorization: Bearer pk_test_YOUR_API_KEY' \
+      -H 'Content-Type: application/json' \
+      -d '{
+        "url": "https://your-app.example.com/webhooks/paychain",
+        "events": ["payment.completed", "payment.failed"]
+      }'
+    ```
+
+    The response includes a webhook `id` and a signing secret. Save the signing secret — you'll use it to verify that incoming webhook requests genuinely came from PayChain.
+
+    ```json
+    {
+      "id": "wh_5pQzBnT8rJxKmV4s",
+      "url": "https://your-app.example.com/webhooks/paychain",
+      "events": ["payment.completed", "payment.failed"],
+      "secret": "whsec_aBcDeFgHiJkLmNoPqRsTuVwXyZ012345",
+      "created_at": "2024-11-01T10:26:00Z"
+    }
+    ```
+  </Step>
+
+  <Step title="Receive a webhook">
+    When a payment settles on-chain, PayChain sends a `POST` request to your registered webhook URL with a `payment.completed` event:
+
+    ```json
+    {
+      "event": "payment.completed",
+      "created_at": "2024-11-01T10:31:17Z",
+      "data": {
+        "id": "pay_7rTxKpW1mNqSvL2u",
+        "amount": "100.00",
+        "currency": "USDC",
+        "wallet_id": "wal_3k9fXmQ2pLvNcR7t",
+        "status": "completed",
+        "tx_hash": "0xabc123def456abc123def456abc123def456abc123def456abc123def456abc1",
+        "completed_at": "2024-11-01T10:31:17Z"
+      }
+    }
+    ```
+
+    Verify the webhook signature using the secret shown in **Settings > Webhooks** before processing the event in your system.
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Accept Payments" icon="circle-dollar-to-slot" href="/guides/accept-payments">
+    Dive deeper into payment flows, status transitions, and confirmation thresholds
+  </Card>
+  <Card title="Send Payouts" icon="paper-plane" href="/guides/send-payouts">
+    Learn how to send funds from your wallets to any on-chain address
+  </Card>
+</CardGroup>

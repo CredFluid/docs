@@ -1,0 +1,130 @@
+---
+title: "List All Registered Webhook Endpoints — GET /v1/webhooks"
+sidebarTitle: "List Webhooks"
+description: "Return all webhook endpoints registered to your PayChain account, including subscribed event types and status. The signing secret is never returned."
+---
+
+List all webhook endpoints registered to your account, along with their subscribed events and current status.
+
+## Endpoint
+
+```
+GET https://api.paychain.io/v1/webhooks
+```
+
+## Query Parameters
+
+<ParamField query="limit" type="integer">
+  Maximum number of webhook endpoints to return per page. Defaults to `20`. Maximum value is `100`.
+</ParamField>
+
+<ParamField query="starting_after" type="string">
+  Cursor for forward pagination. Pass the `id` of the last webhook from the previous page to retrieve the next page of results.
+</ParamField>
+
+## Response
+
+<ResponseField name="data" type="array">
+  Array of webhook endpoint objects registered to your account.
+
+  <Expandable title="webhook object fields">
+    <ResponseField name="id" type="string">
+      Unique webhook identifier, prefixed with `wh_`.
+    </ResponseField>
+
+    <ResponseField name="url" type="string">
+      The HTTPS URL registered to receive events.
+    </ResponseField>
+
+    <ResponseField name="events" type="array">
+      List of event types this endpoint is subscribed to.
+    </ResponseField>
+
+    <ResponseField name="description" type="string">
+      The label provided at creation, if any.
+    </ResponseField>
+
+    <ResponseField name="status" type="string">
+      Current status of the webhook endpoint. Either `active` or `disabled`.
+    </ResponseField>
+
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp of when the webhook was registered.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata for the current response.
+
+  <Expandable title="pagination fields">
+    <ResponseField name="has_more" type="boolean">
+      Indicates whether additional pages of results exist beyond this response.
+    </ResponseField>
+
+    <ResponseField name="next_cursor" type="string">
+      The cursor to pass as `starting_after` to retrieve the next page. Present only when `has_more` is `true`.
+    </ResponseField>
+
+    <ResponseField name="total" type="integer">
+      Total number of webhook endpoints in your account.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<Note>
+  The `secret` field is not returned in list responses. If you need to rotate a signing secret, delete the existing webhook and create a new one to receive a fresh secret.
+</Note>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request GET \
+  --url 'https://api.paychain.io/v1/webhooks?limit=10' \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "data": [
+    {
+      "id": "wh_8kR3pNqLx6Wm",
+      "url": "https://your-app.example.com/webhooks/paychain",
+      "events": [
+        "payment.completed",
+        "payment.failed",
+        "payout.completed"
+      ],
+      "description": "Production payment events",
+      "status": "active",
+      "created_at": "2024-08-15T10:23:45Z"
+    },
+    {
+      "id": "wh_2jT5sQbHy9Pn",
+      "url": "https://staging.example.com/webhooks/paychain",
+      "events": [
+        "payment.pending",
+        "payment.completed",
+        "wallet.created"
+      ],
+      "description": "Staging environment",
+      "status": "active",
+      "created_at": "2024-07-30T09:00:00Z"
+    }
+  ],
+  "pagination": {
+    "has_more": false,
+    "next_cursor": null,
+    "total": 2
+  }
+}
+```
+
+## Related
+
+- [Register a Webhook](/api-reference/webhooks/create) — Create a new webhook endpoint and receive its signing secret.
+- [Delete a Webhook](/api-reference/webhooks/delete) — Permanently remove a webhook endpoint.

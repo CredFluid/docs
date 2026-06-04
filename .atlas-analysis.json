@@ -1,0 +1,134 @@
+{
+  "projectType": "saas",
+  "projectName": "PayChain",
+  "projectDescription": "A payments platform that enables businesses to send, receive, and manage transactions on-chain with ease.",
+  "theme": "luma",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/payments",
+              "concepts/wallets",
+              "concepts/transactions",
+              "concepts/webhooks"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/accept-payments",
+              "guides/send-payouts",
+              "guides/manage-wallets",
+              "guides/webhooks-setup"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/account-settings",
+              "configuration/security",
+              "configuration/notifications"
+            ]
+          },
+          {
+            "group": "Help",
+            "pages": [
+              "help/faq",
+              "help/troubleshooting",
+              "help/error-codes"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/authentication",
+              "api-reference/errors",
+              "api-reference/pagination"
+            ]
+          },
+          {
+            "group": "Payments",
+            "pages": [
+              "api-reference/payments/create",
+              "api-reference/payments/retrieve",
+              "api-reference/payments/list",
+              "api-reference/payments/cancel"
+            ]
+          },
+          {
+            "group": "Wallets",
+            "pages": [
+              "api-reference/wallets/create",
+              "api-reference/wallets/retrieve",
+              "api-reference/wallets/list",
+              "api-reference/wallets/balance"
+            ]
+          },
+          {
+            "group": "Payouts",
+            "pages": [
+              "api-reference/payouts/create",
+              "api-reference/payouts/retrieve",
+              "api-reference/payouts/list"
+            ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "api-reference/webhooks/create",
+              "api-reference/webhooks/list",
+              "api-reference/webhooks/delete"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "On-chain payment processing",
+    "Multi-currency wallet management",
+    "Instant payouts and transfers",
+    "Webhook event notifications",
+    "Secure API key authentication",
+    "Real-time transaction tracking",
+    "Detailed transaction history",
+    "Developer-friendly REST API"
+  ],
+  "publicApiSurface": [
+    "POST /payments",
+    "GET /payments/{id}",
+    "GET /payments",
+    "DELETE /payments/{id}",
+    "POST /wallets",
+    "GET /wallets/{id}",
+    "GET /wallets/{id}/balance",
+    "GET /wallets",
+    "POST /payouts",
+    "GET /payouts/{id}",
+    "GET /payouts",
+    "POST /webhooks",
+    "GET /webhooks",
+    "DELETE /webhooks/{id}"
+  ]
+}

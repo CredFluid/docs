@@ -1,0 +1,149 @@
+---
+title: "Create a Payout — PayChain Payouts API Reference"
+sidebarTitle: "Create Payout"
+description: "POST /payouts — Send funds from a PayChain wallet to an external on-chain address. Accepts wallet_id, destination_address, amount, and currency."
+---
+
+Create a payout to send funds from a PayChain wallet to any external on-chain address.
+
+<Warning>
+  Payouts are irreversible once their status moves to `processing`. Always verify the `destination_address` before submitting the request — PayChain cannot recover funds sent to an incorrect address.
+</Warning>
+
+## Endpoint
+
+```
+POST https://api.paychain.io/v1/payouts
+```
+
+## Request
+
+### Body
+
+<ParamField body="wallet_id" type="string" required>
+  ID of the PayChain wallet to send funds from. The wallet must hold a sufficient balance in the specified `currency`.
+</ParamField>
+
+<ParamField body="destination_address" type="string" required>
+  The external on-chain address to send funds to. Must be a valid address for the specified `network`.
+</ParamField>
+
+<ParamField body="amount" type="integer" required>
+  Amount to send in the smallest unit of the currency. For example, `1000000` equals 1 USDC (6 decimals).
+</ParamField>
+
+<ParamField body="currency" type="string" required>
+  Currency code of the funds to send. One of: `USDC`, `ETH`, `MATIC`, `SOL`.
+</ParamField>
+
+<ParamField body="network" type="string" required>
+  Blockchain network to send the payout on. One of: `ethereum`, `polygon`, `solana`, `base`.
+</ParamField>
+
+<ParamField body="description" type="string">
+  A human-readable description of the payout. Maximum 255 characters.
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  A set of key-value pairs you can attach for your own record-keeping or downstream processing. Maximum 50 keys. Keys and values must be strings.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the payout. Always prefixed with `pay_out_`.
+</ResponseField>
+
+<ResponseField name="wallet_id" type="string">
+  ID of the PayChain wallet the funds were sent from.
+</ResponseField>
+
+<ResponseField name="destination_address" type="string">
+  The external on-chain address receiving the funds.
+</ResponseField>
+
+<ResponseField name="amount" type="integer">
+  Amount in the smallest unit of the currency, as submitted.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Currency code of the payout.
+</ResponseField>
+
+<ResponseField name="network" type="string">
+  Blockchain network the payout is being sent on.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the payout. One of: `pending`, `processing`, `completed`, `failed`.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  The human-readable description provided at creation.
+</ResponseField>
+
+<ResponseField name="metadata" type="object">
+  The custom key-value pairs you attached at creation.
+</ResponseField>
+
+<ResponseField name="tx_hash" type="string | null">
+  The on-chain transaction hash once the payout has been broadcast to the network. `null` until the transaction is submitted.
+</ResponseField>
+
+<ResponseField name="estimated_arrival" type="string | null">
+  ISO 8601 estimated datetime for when the payout will reach the destination address. `null` while the payout is still `pending`.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the payout was created.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  ISO 8601 timestamp of the most recent update to the payout.
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://api.paychain.io/v1/payouts \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "wallet_id": "wlt_01h9xkz8n5e3v7qp2r4m6t0yw",
+    "destination_address": "0x9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e",
+    "amount": 2500000,
+    "currency": "USDC",
+    "network": "ethereum",
+    "description": "Vendor payment — Invoice INV-2024-0089",
+    "metadata": {
+      "invoice_id": "INV-2024-0089",
+      "vendor_id": "vnd_44512"
+    }
+  }'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "pay_out_01h9xkz8n5e3v7qp2r4m6t0ef",
+  "wallet_id": "wlt_01h9xkz8n5e3v7qp2r4m6t0yw",
+  "destination_address": "0x9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e",
+  "amount": 2500000,
+  "currency": "USDC",
+  "network": "ethereum",
+  "status": "pending",
+  "description": "Vendor payment — Invoice INV-2024-0089",
+  "metadata": {
+    "invoice_id": "INV-2024-0089",
+    "vendor_id": "vnd_44512"
+  },
+  "tx_hash": null,
+  "estimated_arrival": null,
+  "created_at": "2024-06-15T14:05:22Z",
+  "updated_at": "2024-06-15T14:05:22Z"
+}
+```

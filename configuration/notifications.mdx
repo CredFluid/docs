@@ -1,0 +1,39 @@
+---
+title: "Configure PayChain Email and Webhook Notifications"
+sidebarTitle: "Notifications"
+description: "Customize email and webhook notifications for payment events, payout completions, and account security activity in your PayChain dashboard."
+---
+
+PayChain can notify you of important account events via email and webhooks. Configure which alerts you receive to stay informed without notification fatigue.
+
+## Email Notifications
+
+Navigate to **Dashboard > Settings > Notifications** to control which email alerts PayChain sends to your account's contact email address.
+
+| Notification | Default |
+|---|---|
+| Payment received | ✅ On |
+| Payment failed | ✅ On |
+| Payout completed | ✅ On |
+| Payout failed | ✅ On |
+| Low wallet balance | ❌ Off |
+| Weekly summary | ❌ Off |
+| Security alerts | 🔒 Always on (cannot be disabled) |
+
+Toggle any notification on or off using the switches on the Notifications settings page. Security alerts — such as new device logins, 2FA changes, and API key rotations — are always enabled to ensure you are informed of critical account activity.
+
+## Low Balance Alerts
+
+You can configure a custom balance threshold for each wallet so that PayChain notifies you before your funds run out. To set a threshold, go to **Dashboard > Wallets**, select the wallet you want to configure, and open the **Alerts** tab.
+
+Enter the minimum balance amount for that wallet's currency. PayChain sends you an email as soon as the available balance drops below your threshold. You can update or remove the threshold at any time.
+
+<Tip>
+  Enable low balance alerts to avoid failed payouts due to insufficient funds.
+</Tip>
+
+## Webhook Notifications
+
+Webhooks let you receive real-time, programmatic event notifications directly to your server. Webhook endpoints are configured separately from email notifications — you can set them up via the PayChain API or by navigating to **Dashboard > Webhooks**.
+
+For a complete guide to registering endpoints, selecting event types, and verifying webhook signatures, see the [Webhooks Setup](/guides/webhooks-setup) guide.

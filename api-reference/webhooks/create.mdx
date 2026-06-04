@@ -1,0 +1,116 @@
+---
+title: "Register a New Webhook Endpoint — POST /v1/webhooks"
+sidebarTitle: "Create Webhook"
+description: "Subscribe an HTTPS endpoint to PayChain events such as payment and payout updates. Returns a one-time signing secret for payload verification."
+---
+
+Register a webhook endpoint to receive real-time event notifications from PayChain when payments, payouts, or wallet activity occurs.
+
+## Endpoint
+
+```
+POST https://api.paychain.io/v1/webhooks
+```
+
+## Request Body
+
+<ParamField body="url" type="string" required>
+  The HTTPS URL PayChain sends event payloads to. The URL must be publicly accessible and respond with a `2xx` status within 30 seconds to acknowledge receipt.
+</ParamField>
+
+<ParamField body="events" type="array of strings" required>
+  List of event types to subscribe this endpoint to. You must subscribe to at least one event. Supported event types:
+
+  | Event | Description |
+  |---|---|
+  | `payment.pending` | A payment has been detected on-chain but is awaiting confirmations. |
+  | `payment.processing` | A payment is being processed after reaching confirmations. |
+  | `payment.completed` | A payment has been fully confirmed and funds are available. |
+  | `payment.failed` | A payment attempt failed. |
+  | `payment.cancelled` | A payment was cancelled before completion. |
+  | `payout.created` | A payout has been initiated. |
+  | `payout.completed` | A payout has been confirmed on-chain. |
+  | `payout.failed` | A payout failed to complete. |
+  | `wallet.created` | A new wallet has been created in your account. |
+</ParamField>
+
+<ParamField body="description" type="string">
+  A short label to help you identify this webhook endpoint. Maximum 100 characters.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the webhook endpoint, prefixed with `wh_`.
+</ResponseField>
+
+<ResponseField name="url" type="string">
+  The HTTPS URL registered to receive events.
+</ResponseField>
+
+<ResponseField name="events" type="array">
+  List of event types this endpoint is subscribed to.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  The label provided at creation, if any.
+</ResponseField>
+
+<ResponseField name="secret" type="string">
+  HMAC signing secret used to verify that incoming webhook payloads originate from PayChain. Use this to validate the `PayChain-Signature` header on each request your endpoint receives. **This value is only returned once — store it securely immediately.**
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the webhook endpoint. Either `active` or `disabled`.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the webhook was registered.
+</ResponseField>
+
+<Warning>
+  The `secret` field is only returned once at the time of creation. Store it securely in your environment — you cannot retrieve it again. If you lose it, delete this webhook and create a new one.
+</Warning>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://api.paychain.io/v1/webhooks \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "url": "https://your-app.example.com/webhooks/paychain",
+    "events": [
+      "payment.completed",
+      "payment.failed",
+      "payout.completed"
+    ],
+    "description": "Production payment events"
+  }'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "wh_8kR3pNqLx6Wm",
+  "url": "https://your-app.example.com/webhooks/paychain",
+  "events": [
+    "payment.completed",
+    "payment.failed",
+    "payout.completed"
+  ],
+  "description": "Production payment events",
+  "secret": "whsec_a3F9mKpQr2TzYvXnBcDe4GhJkLsUwOi",
+  "status": "active",
+  "created_at": "2024-08-15T10:23:45Z"
+}
+```
+
+## Related
+
+- [List Webhooks](/api-reference/webhooks/list) — View all registered webhook endpoints in your account.
+- [Delete a Webhook](/api-reference/webhooks/delete) — Permanently remove a webhook endpoint.

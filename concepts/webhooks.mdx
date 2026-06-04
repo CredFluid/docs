@@ -1,0 +1,157 @@
+---
+title: "PayChain Webhooks: Events, Payloads, and Verification"
+sidebarTitle: "Webhooks"
+description: "PayChain sends webhook events to your server when payment and wallet activity occurs. Learn about event types, payloads, and signature verification."
+---
+
+PayChain webhooks push real-time notifications to your server when events happen in your account — such as a payment completing or a payout failing.
+
+## Supported Events
+
+Register a webhook endpoint in your dashboard to start receiving any of the events below.
+
+| Event | Description |
+|---|---|
+| `payment.pending` | A payment object was created and is awaiting an on-chain transaction. |
+| `payment.processing` | An on-chain transaction was detected and is accumulating confirmations. |
+| `payment.completed` | The payment reached the required confirmations. Funds are settled. |
+| `payment.failed` | The on-chain transaction was reverted or dropped. No funds moved. |
+| `payment.cancelled` | The payment was cancelled before an on-chain transaction was detected. |
+| `payout.created` | A new payout was initiated and broadcast to the network. |
+| `payout.completed` | The payout reached the required confirmations and is finalized. |
+| `payout.failed` | The payout transaction failed on-chain. |
+| `wallet.created` | A new wallet was provisioned and is ready to use. |
+
+## Webhook Payload
+
+PayChain delivers all events as HTTP POST requests with a JSON body. Here is a sample payload for a `payment.completed` event:
+
+```json
+{
+  "id": "evt_5xKmDwRqPbNcL3hA",
+  "type": "payment.completed",
+  "created_at": "2024-11-01T14:36:17Z",
+  "livemode": true,
+  "data": {
+    "id": "pay_3k9fhW2mNqLxT8vB",
+    "amount": 5000000,
+    "currency": "USDC",
+    "network": "ethereum",
+    "wallet_id": "wal_1aZ7cRpQdYmKn4eJ",
+    "status": "completed",
+    "description": "Invoice #1042 — Annual subscription",
+    "metadata": {
+      "customer_id": "cust_98712",
+      "order_id": "ord_55301"
+    },
+    "created_at": "2024-11-01T14:32:00Z",
+    "updated_at": "2024-11-01T14:36:17Z"
+  }
+}
+```
+
+The `data` field contains the full resource object at the time the event fired — no additional API call required.
+
+## Signature Verification
+
+PayChain signs every webhook request with HMAC-SHA256 so you can verify it came from PayChain and was not tampered with in transit. The signature is included in the `X-PayChain-Signature` request header.
+
+To verify a webhook:
+
+1. Retrieve your webhook secret from the PayChain dashboard.
+2. Compute the HMAC-SHA256 of the **raw request body** using your webhook secret as the key.
+3. Compare your computed signature to the value in the `X-PayChain-Signature` header.
+4. If they match, the request is authentic. If they do not, reject it.
+
+Always use a constant-time comparison function when checking signatures to prevent timing attacks.
+
+<CodeGroup>
+
+```javascript Node.js
+const crypto = require("crypto");
+
+function verifyWebhook(rawBody, signature, secret) {
+  const computed = crypto
+    .createHmac("sha256", secret)
+    .update(rawBody)
+    .digest("hex");
+
+  const received = Buffer.from(signature, "hex");
+  const expected = Buffer.from(computed, "hex");
+
+  if (received.length !== expected.length) {
+    return false;
+  }
+
+  // Constant-time comparison
+  return crypto.timingSafeEqual(received, expected);
+}
+
+// Express example
+app.post("/webhooks/paychain", express.raw({ type: "application/json" }), (req, res) => {
+  const signature = req.headers["x-paychain-signature"];
+  const isValid = verifyWebhook(req.body, signature, process.env.PAYCHAIN_WEBHOOK_SECRET);
+
+  if (!isValid) {
+    return res.status(401).send("Invalid signature");
+  }
+
+  const event = JSON.parse(req.body);
+  // Handle event...
+  res.sendStatus(200);
+});
+```
+
+```python Python
+import hashlib
+import hmac
+import os
+
+def verify_webhook(raw_body: bytes, signature: str, secret: str) -> bool:
+    computed = hmac.new(
+        secret.encode("utf-8"),
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
+
+    # Constant-time comparison
+    return hmac.compare_digest(computed, signature)
+
+# Flask example
+from flask import Flask, request, abort
+import json
+
+app = Flask(__name__)
+
+@app.route("/webhooks/paychain", methods=["POST"])
+def paychain_webhook():
+    signature = request.headers.get("X-PayChain-Signature")
+    secret = os.environ["PAYCHAIN_WEBHOOK_SECRET"]
+
+    if not verify_webhook(request.get_data(), signature, secret):
+        abort(401)
+
+    event = request.get_json()
+    # Handle event...
+    return "", 200
+```
+
+</CodeGroup>
+
+## Retry Policy
+
+If your endpoint does not return an HTTP `200` response, PayChain automatically retries the webhook delivery using exponential backoff.
+
+| Attempt | Delay After Previous Failure |
+|---|---|
+| 1st retry | 1 minute |
+| 2nd retry | 5 minutes |
+| 3rd retry | 30 minutes |
+| 4th retry | 2 hours |
+| 5th retry | 8 hours |
+
+After five failed retries, PayChain marks the webhook delivery as `failed` and stops attempting. You can view failed deliveries and manually replay them from the PayChain dashboard.
+
+<Note>
+  Respond to webhooks with HTTP 200 within 30 seconds. If your handler needs more time to process the event, acknowledge the request immediately with a 200 response and handle the event asynchronously in a background job or queue.
+</Note>

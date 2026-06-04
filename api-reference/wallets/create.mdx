@@ -1,0 +1,122 @@
+---
+title: "Create a Managed PayChain Wallet — POST /v1/wallets"
+sidebarTitle: "Create Wallet"
+description: "Create a managed on-chain wallet for Ethereum, Polygon, Solana, or Base. Returns the wallet ID, on-chain address, and initial balance."
+---
+
+Create a new PayChain wallet to receive payments or send payouts on a supported blockchain network.
+
+## Endpoint
+
+```
+POST https://api.paychain.io/v1/wallets
+```
+
+## Request Body
+
+<ParamField body="network" type="string" required>
+  Blockchain network to create the wallet on. Supported values: `ethereum`, `polygon`, `solana`, `base`.
+</ParamField>
+
+<ParamField body="currency" type="string" required>
+  Currency to associate with the wallet. Supported values: `USDC`, `ETH`, `MATIC`, `SOL`.
+</ParamField>
+
+<ParamField body="label" type="string">
+  Human-readable label to identify this wallet. Maximum 100 characters.
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  Custom key-value pairs you want to attach to this wallet. Useful for associating internal identifiers or user data.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the wallet. Always prefixed with `wal_`.
+</ResponseField>
+
+<ResponseField name="address" type="string">
+  On-chain wallet address generated for the specified network.
+</ResponseField>
+
+<ResponseField name="network" type="string">
+  Blockchain network the wallet was created on.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Currency associated with the wallet.
+</ResponseField>
+
+<ResponseField name="label" type="string">
+  Human-readable label for the wallet, if provided.
+</ResponseField>
+
+<ResponseField name="balance" type="object">
+  Current balance of the wallet.
+
+  <Expandable title="balance fields">
+    <ResponseField name="available" type="string">
+      Funds immediately available for payouts, expressed as a decimal string (e.g., `"10.50"`).
+    </ResponseField>
+
+    <ResponseField name="pending" type="string">
+      Funds awaiting on-chain confirmations, expressed as a decimal string (e.g., `"2.00"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="metadata" type="object">
+  Custom key-value pairs attached to the wallet at creation.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the wallet was created.
+</ResponseField>
+
+## Example
+
+<CodeGroup>
+
+```bash cURL
+curl --request POST \
+  --url https://api.paychain.io/v1/wallets \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "network": "ethereum",
+    "currency": "USDC",
+    "label": "Primary USDC Wallet",
+    "metadata": {
+      "user_id": "usr_9f3k2",
+      "team": "finance"
+    }
+  }'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "id": "wal_4fX9mKpQr2Tz",
+  "address": "0x3f5CE5FBFe3E9af3971dD833D26bA9b5C936f0bE",
+  "network": "ethereum",
+  "currency": "USDC",
+  "label": "Primary USDC Wallet",
+  "balance": {
+    "available": "0.00",
+    "pending": "0.00"
+  },
+  "metadata": {
+    "user_id": "usr_9f3k2",
+    "team": "finance"
+  },
+  "created_at": "2024-08-15T10:23:45Z"
+}
+```
+
+## Related
+
+- [Retrieve a Wallet](/api-reference/wallets/retrieve) — Fetch full details for a wallet by its ID.
+- [List Wallets](/api-reference/wallets/list) — Paginate through all wallets in your account.
+- [Get Wallet Balance](/api-reference/wallets/balance) — Check the available and pending balance for a wallet.

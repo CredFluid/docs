@@ -1,0 +1,62 @@
+---
+title: "PayChain API Authentication: API Keys, Scopes & Security"
+sidebarTitle: "Authentication"
+description: "Authenticate PayChain API requests using Bearer token API keys. Covers test and live key types, permission scopes, and auth error handling."
+---
+
+Every request to the PayChain API must be authenticated using an API key passed as a Bearer token in the `Authorization` header.
+
+## Passing Your API Key
+
+Include your API key in the `Authorization` header on every request:
+
+```bash
+curl https://api.paychain.io/v1/wallets \
+  -H 'Authorization: Bearer pk_live_...'
+```
+
+You can find and manage your API keys in the [PayChain Dashboard](https://dashboard.paychain.io/settings/api-keys).
+
+## Test vs Live Keys
+
+PayChain issues two types of API keys. Use the right key for your environment:
+
+| Key Prefix | Environment | Real Funds |
+|------------|-------------|------------|
+| `pk_test_` | Sandbox | No |
+| `pk_live_` | Production | Yes |
+
+<Note>
+  Use **test keys** during development and integration testing. Test mode requests never move real funds and operate against PayChain's sandbox network.
+</Note>
+
+## Key Scopes
+
+Every API key is issued with a scope that controls which operations it can perform:
+
+| Scope | Access |
+|-------|--------|
+| `read` | GET endpoints only |
+| `write` | GET + POST + PATCH |
+| `admin` | All operations, including DELETE and webhook management |
+
+Keys inherit the minimum required scope. For example, a webhook signing secret only requires `admin` scope — your server-side payment key should use `write` scope to limit blast radius if it's ever compromised.
+
+## Auth Errors
+
+If your API key is missing or invalid, PayChain returns a `401 Unauthorized` response:
+
+```json
+{
+  "error": {
+    "code": "unauthorized",
+    "message": "Invalid or missing API key."
+  }
+}
+```
+
+If your key is valid but lacks the required scope for the requested operation, PayChain returns a `403 Forbidden` response. Upgrade your key's scope in the Dashboard or use a key with sufficient permissions.
+
+<Warning>
+  Never include your API key in client-side JavaScript, mobile app bundles, or version control. Treat your live keys like passwords — rotate them immediately if they are exposed.
+</Warning>

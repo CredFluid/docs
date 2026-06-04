@@ -1,0 +1,129 @@
+---
+title: "List All Payments — PayChain Payments API Reference"
+sidebarTitle: "List Payments"
+description: "GET /payments — List all payments for your account with optional filtering by status, network, currency, and date range. Supports cursor pagination."
+---
+
+List all payments associated with your PayChain account. Supports filtering and cursor-based pagination.
+
+## Endpoint
+
+```
+GET https://api.paychain.io/v1/payments
+```
+
+## Query Parameters
+
+<ParamField query="status" type="string">
+  Filter results to payments with a specific status. One of: `pending`, `processing`, `completed`, `failed`, `cancelled`.
+</ParamField>
+
+<ParamField query="network" type="string">
+  Filter results to payments on a specific blockchain network. One of: `ethereum`, `polygon`, `solana`, `base`.
+</ParamField>
+
+<ParamField query="currency" type="string">
+  Filter results to payments in a specific currency. One of: `USDC`, `ETH`, `MATIC`, `SOL`.
+</ParamField>
+
+<ParamField query="wallet_id" type="string">
+  Filter results to payments received by a specific PayChain wallet.
+</ParamField>
+
+<ParamField query="created_after" type="string">
+  Return only payments created after this ISO 8601 datetime. For example, `2024-06-01T00:00:00Z`.
+</ParamField>
+
+<ParamField query="created_before" type="string">
+  Return only payments created before this ISO 8601 datetime. For example, `2024-06-30T23:59:59Z`.
+</ParamField>
+
+<ParamField query="limit" type="integer">
+  Number of payments to return per page. Defaults to `20`. Maximum is `100`.
+</ParamField>
+
+<ParamField query="starting_after" type="string">
+  A payment ID to use as a cursor for forward pagination. The response returns payments created after the one identified by this ID.
+</ParamField>
+
+## Response
+
+<ResponseField name="data" type="array">
+  An array of payment objects matching your query. Each object contains the same fields returned by [Create Payment](/api-reference/payments/create).
+</ResponseField>
+
+<ResponseField name="pagination" type="object">
+  Pagination metadata for the result set.
+
+  <Expandable title="pagination fields">
+    <ResponseField name="pagination.has_more" type="boolean">
+      `true` if additional pages of results exist beyond the current response.
+    </ResponseField>
+
+    <ResponseField name="pagination.next_cursor" type="string | null">
+      Pass this value as `starting_after` to retrieve the next page of results. `null` when `has_more` is `false`.
+    </ResponseField>
+
+    <ResponseField name="pagination.total_count" type="integer">
+      Total number of payments matching your filters, across all pages.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl --request GET \
+  --url 'https://api.paychain.io/v1/payments?status=completed&network=ethereum&currency=USDC&limit=2' \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+</CodeGroup>
+
+```json Response
+{
+  "data": [
+    {
+      "id": "pay_01h9xkz8n5e3v7qp2r4m6t0ab",
+      "amount": 1000000,
+      "currency": "USDC",
+      "network": "ethereum",
+      "wallet_id": "wlt_01h9xkz8n5e3v7qp2r4m6t0yw",
+      "payment_address": "0x4a9d2b1c8e3f5a7b0d6c9e2f1a4b7c0d3e6f9a2b",
+      "status": "completed",
+      "description": "Order #1042 — Acme Corp",
+      "metadata": {
+        "order_id": "1042",
+        "customer_id": "cus_98765"
+      },
+      "tx_hash": "0xd3f1a2b4c5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2",
+      "created_at": "2024-06-15T10:22:04Z",
+      "updated_at": "2024-06-15T10:28:51Z"
+    },
+    {
+      "id": "pay_01h9xkz8n5e3v7qp2r4m6t0cd",
+      "amount": 5000000,
+      "currency": "USDC",
+      "network": "ethereum",
+      "wallet_id": "wlt_01h9xkz8n5e3v7qp2r4m6t0yw",
+      "payment_address": "0x1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+      "status": "completed",
+      "description": "Order #1043 — Globex Inc",
+      "metadata": {
+        "order_id": "1043",
+        "customer_id": "cus_11223"
+      },
+      "tx_hash": "0xa1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2",
+      "created_at": "2024-06-14T08:15:30Z",
+      "updated_at": "2024-06-14T08:21:44Z"
+    }
+  ],
+  "pagination": {
+    "has_more": true,
+    "next_cursor": "pay_01h9xkz8n5e3v7qp2r4m6t0cd",
+    "total_count": 58
+  }
+}
+```
